@@ -1,5 +1,5 @@
 /* Phoenix Marine Trip Log — service worker (offline cache) */
-const CACHE='pmg-triplog-v1';
+const CACHE='pmg-triplog-v2';
 const ASSETS=[
   'Phoenix-Trip-Log.html',
   'logo.png',

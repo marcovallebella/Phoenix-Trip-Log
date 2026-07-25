@@ -379,6 +379,8 @@
 
 <script>
 const KEY='pmg_triplog_v3';
+// sync state vars declared early: save() -> schedulePush() can run during load()/ensureProject()
+let supa=null, deviceId=null, dirty=false, pushTimer=null, applyingRemote=false, supaReady=false, syncChannel=null;
 
 let state=load();
 ensureProject();
@@ -1182,7 +1184,6 @@ function importCSV(ev){
 const SUPA_URL='https://mpjtthkmsopdsoirfbjv.supabase.co';
 const SUPA_KEY='sb_publishable_HEq6G2TgAMlU3KFiOHcC9g_9tCoFWk5';
 const TEAM_ID='phoenix-marine';
-let supa=null, deviceId=null, dirty=false, pushTimer=null, applyingRemote=false;
 function syncSet(txt, cls){ const el=document.getElementById('syncStatus'); if(el){ el.textContent='● '+txt; el.className='sync '+cls; } }
 function getDeviceId(){ let d=localStorage.getItem('pmg_device'); if(!d){ d=uid()+uid(); localStorage.setItem('pmg_device',d); } return d; }
 function schedulePush(){
@@ -1206,33 +1207,46 @@ function adoptRemote(data){
   render();
 }
 async function startSync(){
-  if(typeof supabase==='undefined') { syncSet('Local','off'); return; }
+  if(supaReady) return;
+  if(typeof supabase==='undefined'){ syncSet('Local','off'); return; }
   try{
-    supa=supabase.createClient(SUPA_URL, SUPA_KEY);
+    if(!supa) supa=supabase.createClient(SUPA_URL, SUPA_KEY);
     deviceId=getDeviceId();
     syncSet('Connecting…','busy');
     const {data, error}=await supa.from('team_state').select('data').eq('id',TEAM_ID).maybeSingle();
     if(error) throw error;
-    if(data && data.data && data.data.projects){ adoptRemote(data.data); syncSet('Synced','ok'); }
+    if(data && data.data && data.data.projects){ adoptRemote(data.data); }
     else { await pushNow(); }   // seed the shared record from this device
-    supa.channel('team_'+TEAM_ID)
+    if(syncChannel){ try{ supa.removeChannel(syncChannel); }catch(e){} }
+    syncChannel=supa.channel('team_'+TEAM_ID)
       .on('postgres_changes', {event:'*', schema:'public', table:'team_state', filter:'id=eq.'+TEAM_ID}, (payload)=>{
         const row=payload.new; if(!row || !row.data || !row.data.projects) return;
         if(row.updated_by===deviceId) return;   // ignore our own writes
         if(dirty) return;                        // we have unsaved local edits; our push will win
         adoptRemote(row.data); syncSet('Synced','ok');
       })
-      .subscribe((st)=>{ if(st==='SUBSCRIBED') syncSet('Synced','ok'); else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT') syncSet('Reconnecting…','busy'); });
-  }catch(e){ console.warn('sync', e); syncSet('Offline','off'); }
+      .subscribe((st)=>{
+        if(st==='SUBSCRIBED'){ supaReady=true; syncSet('Synced','ok'); }
+        else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT'){ supaReady=false; syncSet('Reconnecting…','busy'); }
+        else if(st==='CLOSED'){ supaReady=false; }
+      });
+  }catch(e){ console.warn('sync', e); supaReady=false; syncSet('Offline','off'); }
+}
+function loadSupabaseThenStart(){
+  if(supaReady) return;
+  if(typeof supabase!=='undefined'){ startSync(); return; }
+  if(document.querySelector('script[data-supa]')) return;   // already loading
+  const s=document.createElement('script'); s.setAttribute('data-supa','1');
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  s.onload=()=>startSync();
+  s.onerror=()=>{ s.remove(); syncSet('Local (retrying)','off'); };   // removed so the watchdog can retry
+  document.head.appendChild(s);
 }
 function initSync(){
   if(!SUPA_URL || !SUPA_KEY){ syncSet('Local only','off'); return; }
-  const s=document.createElement('script');
-  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
-  s.onload=()=>startSync();
-  s.onerror=()=>syncSet('Local (no net)','off');
-  document.head.appendChild(s);
-  window.addEventListener('online', ()=>{ if(dirty) pushNow(); });
+  loadSupabaseThenStart();
+  window.addEventListener('online', ()=>{ loadSupabaseThenStart(); if(dirty) pushNow(); });
+  setInterval(()=>{ if((!supaReady) && navigator.onLine) loadSupabaseThenStart(); }, 12000);  // self-heal
 }
 
 initTheme();
