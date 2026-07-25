@@ -1,0 +1,26 @@
+/* Phoenix Marine Trip Log — service worker (offline cache) */
+const CACHE='pmg-triplog-v1';
+const ASSETS=[
+  'Phoenix-Trip-Log.html',
+  'logo.png',
+  'icon-192.png',
+  'icon-512.png',
+  'manifest.webmanifest'
+];
+self.addEventListener('install', e=>{
+  e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()));
+});
+self.addEventListener('activate', e=>{
+  e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()));
+});
+// network-first: always fetch fresh when online, fall back to cache when offline
+self.addEventListener('fetch', e=>{
+  if(e.request.method!=='GET') return;
+  e.respondWith(
+    fetch(e.request).then(resp=>{
+      const copy=resp.clone();
+      caches.open(CACHE).then(c=>{ try{ c.put(e.request, copy); }catch(_){} });
+      return resp;
+    }).catch(()=> caches.match(e.request).then(hit=> hit || caches.match('Phoenix-Trip-Log.html')))
+  );
+});

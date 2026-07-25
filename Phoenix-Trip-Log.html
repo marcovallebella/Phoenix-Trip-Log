@@ -1,0 +1,1249 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Phoenix Marine — Trip Log</title>
+<meta name="theme-color" content="#152232">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trip Log">
+<link rel="apple-touch-icon" href="favicon-180.png">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  :root{
+    --navy:#152232; --navy2:#1e2f45; --steel:#8A9EA2; --steel-d:#6f868b;
+    --ink:#3C3C3C; --head:#152232; --bg:#eef1f3; --card:#ffffff; --line:#dfe4e8;
+    --muted:#8592a0; --ok:#2f9e6f; --arr:#2f9e6f; --dep:#2b6cb0; --warn:#c0503f;
+    --field:#ffffff; --duetint:#fff6f4;
+    --shadow:0 6px 20px rgba(21,34,50,.10);
+  }
+  :root[data-theme="dark"]{
+    --navy:#101b28; --navy2:#16283c; --steel:#5f757b; --steel-d:#9db2c2;
+    --ink:#e6edf3; --head:#dbe6f0; --bg:#0d151e; --card:#16212e; --line:#293849;
+    --muted:#8ba0b3; --ok:#43b98a; --arr:#43b98a; --dep:#5b9be0; --warn:#e08b7c;
+    --field:#1e2b3a; --duetint:#2a1e1c;
+    --shadow:0 6px 20px rgba(0,0,0,.45);
+  }
+  :root[data-theme="dark"] .brand img{background:#fff;border-radius:8px;padding:4px 7px}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:'Poppins','Century Gothic','Futura','Segoe UI',sans-serif;
+    background:var(--bg); color:var(--ink); min-height:100vh;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .wrap{max-width:820px;margin:0 auto;padding:16px}
+
+  .topbar{display:flex;align-items:center;justify-content:space-between;gap:14px;
+    background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:14px 18px;box-shadow:var(--shadow);margin-bottom:16px;flex-wrap:wrap}
+  .brand img{height:46px;display:block}
+  .proj{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+  .proj label{font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);font-weight:700}
+  select,input,button{font-family:inherit}
+  select#project{background:var(--navy);color:#fff;border:none;border-radius:10px;
+    padding:10px 12px;font-size:14px;font-weight:600;min-width:150px;cursor:pointer}
+  .newbtn{background:var(--steel);color:#fff;border:none;border-radius:10px;padding:10px 12px;
+    font-size:14px;font-weight:600;cursor:pointer}
+  .editbtn{background:transparent;border:1px solid var(--line);color:var(--head);border-radius:10px;
+    padding:10px 12px;font-size:14px;font-weight:600;cursor:pointer}
+  .newbtn:active,.editbtn:active{transform:scale(.97)}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--steel);
+    border-radius:12px;padding:16px 18px;margin-bottom:16px;box-shadow:var(--shadow)}
+  .panel.hidden{display:none}
+  .panel h3{margin:0 0 12px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--head)}
+  .fld{margin-bottom:12px}
+  .fld label{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;color:var(--muted);font-weight:700;margin-bottom:5px}
+  .fld input[type=text],.fld input[type=number]{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+  .count-row{display:flex;align-items:center;gap:10px}
+  .stepper{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .stepper button{background:var(--bg);border:none;width:40px;height:42px;font-size:20px;font-weight:700;color:var(--head);cursor:pointer}
+  .stepper button:active{background:var(--line)}
+  .stepper input{width:56px;height:42px;text-align:center;border:none;border-left:1px solid var(--line);border-right:1px solid var(--line);font-size:16px;font-weight:700}
+  .count-row .hint{font-size:12px;color:var(--muted)}
+  .dockrow{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+  .dockrow .dl{flex:none;width:64px;font-size:12px;font-weight:700;color:var(--steel-d);text-transform:uppercase;letter-spacing:.5px}
+  .dockrow input{flex:1;padding:10px 12px;border:1px solid var(--line);border-radius:10px;font-size:15px}
+  .panel .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+  .btn{border:none;border-radius:10px;padding:11px 16px;font-size:14px;font-weight:600;cursor:pointer}
+  .btn.primary{background:var(--navy);color:#fff}
+  .btn.ghost{background:transparent;border:1px solid var(--line);color:var(--ink)}
+  .btn.danger{background:transparent;border:1px solid #e3b4ac;color:var(--warn);margin-left:auto}
+  .btn:active{transform:scale(.98)}
+  .note{font-size:12px;color:var(--muted);margin-top:8px}
+
+  .fuel{display:flex;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);
+    border-radius:12px;padding:10px 14px;margin-bottom:16px;box-shadow:var(--shadow);font-size:14px}
+  .fuel .ico{font-size:20px}
+  .fuel .info{flex:1;min-width:150px;color:var(--ink)}
+  .fuel .info b{color:var(--head)}
+  .fuel .ago{color:var(--muted);font-size:12px}
+  .fuel .logbtn{background:var(--steel);color:#fff;border:none;border-radius:9px;padding:9px 13px;font-size:13px;font-weight:700;cursor:pointer}
+  .fuel .logbtn:active{transform:scale(.97)}
+  .fuel .undo2{background:transparent;border:none;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+  .fuel .due-badge{display:none;align-items:center;gap:6px;background:#fbe9e6;color:#b23a28;font-weight:800;font-size:12px;padding:5px 10px;border-radius:20px}
+  .fuel.due{border-color:#e3b4ac;background:var(--duetint)}
+  .fuel.due .due-badge{display:inline-flex}
+  .fuel .dot{width:8px;height:8px;border-radius:50%;background:#c0503f;animation:fuelpulse 1.4s infinite}
+  @keyframes fuelpulse{0%{opacity:1}50%{opacity:.25}100%{opacity:1}}
+  .fuel .chev{background:transparent;border:none;color:var(--muted);font-size:14px;cursor:pointer;padding:6px;transition:transform .15s}
+  .fuel.open .chev{transform:rotate(180deg)}
+  .fuel-list{flex-basis:100%;border-top:1px solid var(--line);margin-top:6px;padding-top:6px}
+  .fuel-item{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:13px;border-bottom:1px dashed var(--line)}
+  .fuel-item:last-of-type{border-bottom:none}
+  .fuel-item .ft{font-weight:700;color:var(--head);min-width:96px}
+  .fuel-item .fg{color:var(--muted);flex:1}
+  .fuel-count{text-align:right;color:var(--muted);font-size:12px;margin-top:6px}
+
+  .today-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:4px 2px 12px;flex-wrap:wrap}
+  .today-h .t{font-size:22px;font-weight:700;color:var(--head);letter-spacing:.2px}
+  .today-h .t small{display:block;font-size:12px;font-weight:600;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-top:2px}
+  .today-h .badge{background:var(--navy);color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:20px}
+  .today-h .hbadges{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+  .vbadge{background:var(--card);border:1px solid var(--line);color:var(--head);font-size:12px;font-weight:700;padding:5px 11px;border-radius:20px;letter-spacing:.3px}
+  .fld-sel{width:100%;padding:11px 13px;border:1px solid var(--line);border-radius:10px;font-size:15px;background:var(--field);color:var(--ink);cursor:pointer}
+  .fld input[type=text],.fld input[type=number],.dockrow input,.stepper input,.newbox input,#histFrom,#histTo{background:var(--field);color:var(--ink)}
+  .dock-sel{color:var(--ink)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+
+  .start-cta{padding:26px 18px;text-align:center}
+  .start-cta p{margin:0 0 16px;color:var(--muted);font-size:14px}
+  .bigbtn{width:100%;border:none;border-radius:14px;padding:22px;font-size:19px;font-weight:800;
+    letter-spacing:.4px;cursor:pointer;color:#fff;display:flex;align-items:center;justify-content:center;gap:12px}
+  .bigbtn:active{transform:scale(.99)}
+  .b-start{background:linear-gradient(150deg,var(--navy2),var(--navy))}
+  .b-next{background:linear-gradient(150deg,#2b6cb0,#1f4f86)}
+  .bigbtn .ico{font-size:26px}
+  .bigbtn small{display:block;font-weight:600;font-size:12px;opacity:.85;letter-spacing:.3px}
+
+  .engines{display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--navy);color:#fff;padding:14px 18px}
+  .engines .l{display:flex;align-items:center;gap:10px;font-weight:600;font-size:15px}
+  .engines .l .ico{font-size:20px}
+  .engines .time{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums}
+  .engines .sub{font-size:11px;opacity:.7;text-transform:uppercase;letter-spacing:1px;font-weight:600}
+
+  .trips{padding:8px 0 0}
+  .trip{border-top:1px solid var(--line)}
+  .trips>:first-child{border-top:none}
+  .trip-h{display:flex;align-items:center;justify-content:space-between;padding:12px 18px 6px}
+  .trip-h .n{font-weight:800;color:var(--head);font-size:16px;letter-spacing:.3px}
+  .trip-h .st{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;padding:3px 10px;border-radius:20px}
+  .st-live{background:rgba(43,108,176,.14);color:#2b6cb0}
+  .st-done{background:rgba(47,158,111,.15);color:#2f9e6f}
+  .legs{padding:2px 18px 14px}
+  .leg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px dashed var(--line)}
+  .leg:last-child{border-bottom:none}
+  .leg .lbl{display:flex;align-items:center;gap:9px;font-size:14px;font-weight:500;color:var(--ink)}
+  .leg .dot{width:9px;height:9px;border-radius:50%;flex:none;background:var(--line)}
+  .leg.arr .dot{background:var(--arr)} .leg.dep .dot{background:var(--dep)}
+  .leg .val{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;color:var(--head)}
+  .leg .val.pending{color:var(--muted);font-weight:600;font-size:13px}
+  .leg.next{background:rgba(43,108,176,.06);margin:0 -18px;padding:9px 18px;border-radius:8px}
+  .leg.next .lbl{font-weight:700;color:#1f4f86}
+
+  /* editable times */
+  .editable{cursor:pointer;border-bottom:1px dashed transparent}
+  .editable:hover{border-bottom-color:var(--steel)}
+  .engines .editable:hover{border-bottom-color:#fff}
+  .time-edit{font-family:inherit;font-size:15px;font-weight:700;padding:4px 8px;border:1px solid var(--dep);border-radius:8px;color:var(--head);background:var(--field)}
+
+  /* collapsible completed trip */
+  details.trip-done{border-top:1px solid var(--line)}
+  details.trip-done>summary,details.session>summary{list-style:none;display:flex;align-items:center;gap:10px;padding:13px 18px;cursor:pointer}
+  details.trip-done>summary::-webkit-details-marker,details.session>summary::-webkit-details-marker{display:none}
+  details.trip-done>summary .n,details.session>summary .n{font-weight:800;color:var(--head);font-size:16px;letter-spacing:.3px}
+  details.trip-done>summary .sum,details.session>summary .sum{color:var(--muted);font-size:13px;font-variant-numeric:tabular-nums}
+  details.trip-done>summary .st{margin-left:auto}
+  details.trip-done>summary .arw,details.session>summary .arw{color:var(--muted);font-size:13px;transition:transform .15s}
+  details.trip-done[open]>summary .arw,details.session[open]>summary .arw{transform:rotate(180deg)}
+  .val-h{font-weight:700;color:var(--head)}
+  .tripdur{margin:0 18px 12px;background:rgba(47,158,111,.10);color:#227a55;font-weight:700;
+    font-size:12px;text-align:center;padding:7px;border-radius:8px;letter-spacing:.3px}
+  .tdur{color:var(--ok);font-weight:700}
+  .dock-sel{font-family:inherit;font-size:14px;font-weight:500;color:var(--ink);background:transparent;
+    border:none;border-bottom:1px dashed var(--steel);padding:1px 18px 1px 2px;cursor:pointer;max-width:170px;
+    -webkit-appearance:none;appearance:none;
+    background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%238592a0'/></svg>");
+    background-repeat:no-repeat;background-position:right 3px center}
+  .dock-sel:hover{color:var(--head);border-bottom-color:var(--dep)}
+  .arrpick{display:flex;align-items:center;justify-content:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--muted)}
+  .arrpick .dock-sel{font-size:16px;font-weight:700;color:var(--head);border-bottom-color:var(--dep)}
+
+  .action{padding:14px 18px 20px}
+  .undo{display:block;margin:10px auto 0;background:transparent;border:none;color:var(--muted);
+    font-size:13px;cursor:pointer;text-decoration:underline}
+  .endday{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;
+    background:var(--card);border:1.5px solid var(--navy);color:var(--head);border-radius:13px;
+    padding:15px;font-size:16px;font-weight:800;letter-spacing:.3px;cursor:pointer}
+  .endday:active{transform:scale(.99)}
+  .endday small{display:block;font-weight:600;font-size:11px;color:var(--muted);letter-spacing:.3px}
+  .empty{color:var(--muted);text-align:center;padding:22px;font-size:14px}
+
+  .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:2px 2px 16px}
+  .tools .sp{flex:1}
+
+  /* completed days */
+  .completed{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .completed>.ch{padding:14px 18px 6px;font-weight:700;color:var(--head);font-size:13px;text-transform:uppercase;letter-spacing:1px}
+  details.session{border-top:1px solid var(--line)}
+  details.session>summary .off{color:var(--muted)}
+  .sess-body{padding:0 18px 16px}
+  .sess-eng{display:flex;flex-wrap:wrap;gap:16px;padding:10px 0 12px;border-bottom:1px solid var(--line);font-size:14px}
+  .sess-eng .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.6px;display:block;margin-bottom:2px}
+  .sess-eng .v{font-weight:800;color:var(--head);font-variant-numeric:tabular-nums;font-size:16px}
+  .hist-trip{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:13px}
+  .hist-trip:last-child{border-bottom:none}
+  .hist-trip .tn{flex:none;font-weight:700;color:var(--head);width:52px}
+  .hist-trip .seq{flex:1;color:var(--ink);line-height:1.6}
+  .hist-trip .seq .leg-x{white-space:nowrap}
+  .hist-trip .seq .arrow{color:var(--muted)}
+  .mini-x{background:transparent;border:none;color:var(--muted);cursor:pointer;font-size:14px;flex:none}
+  .sess-del{margin-top:10px;background:transparent;border:none;color:var(--warn);font-size:12px;cursor:pointer;text-decoration:underline}
+
+  /* theme toggle */
+  .iconbtn{background:transparent;border:1px solid var(--line);color:var(--head);border-radius:10px;width:40px;height:40px;font-size:16px;cursor:pointer}
+  .iconbtn:active{transform:scale(.95)}
+  .sync{font-size:11px;font-weight:700;padding:5px 10px;border-radius:20px;border:1px solid var(--line);white-space:nowrap}
+  .sync.ok{color:var(--ok)} .sync.off{color:var(--muted)} .sync.busy{color:var(--dep)} .sync.err{color:var(--warn)}
+
+  /* notes + pax chips on trips/day */
+  .metarow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px 18px 14px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--field);border:1px solid var(--line);
+    border-radius:20px;padding:6px 11px;font-size:13px;color:var(--ink);cursor:pointer}
+  .chip:hover{border-color:var(--steel)}
+  .chip b{color:var(--head);font-weight:700}
+  .chip .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px}
+  .daynote{margin:0 18px 4px;padding:10px 12px;background:var(--field);border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--ink);cursor:pointer}
+  .daynote .k{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.5px;margin-right:6px}
+
+  /* summary card */
+  .summary-card{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .summary-card>summary{list-style:none;cursor:pointer;padding:16px 18px;font-weight:700;color:var(--head);font-size:13px;text-transform:uppercase;letter-spacing:1px;display:flex;align-items:center}
+  .summary-card>summary::-webkit-details-marker{display:none}
+  .summary-card>summary::after{content:'▾';margin-left:auto;color:var(--muted)}
+  .summary-card[open]>summary::after{content:'▴'}
+  .sum-body{padding:0 18px 18px}
+  .seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:14px}
+  .seg button{background:var(--field);border:none;color:var(--ink);padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer}
+  .seg button.on{background:var(--navy);color:#fff}
+  .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .stat-grid .stat{background:var(--field);border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+  .stat-grid .stat .n{font-size:22px;font-weight:800;color:var(--head)}
+  .stat-grid .stat .l{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;margin-top:2px}
+  .stat-grid .stat.nav .n{color:var(--dep)} .stat-grid .stat.dock .n{color:var(--steel-d)} .stat-grid .stat.fuel .n{color:var(--warn)}
+  .sum-avg{margin-top:12px;font-size:13px;color:var(--muted);line-height:1.7}
+  .sum-avg b{color:var(--head)}
+
+  /* history filters */
+  .hfilters{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:6px 18px 12px;font-size:13px;color:var(--muted)}
+  .hfilters input,.hfilters select{border:1px solid var(--line);border-radius:9px;padding:7px 9px;font-size:13px;background:var(--field);color:var(--ink)}
+  .hfilters .clearf{background:transparent;border:none;color:var(--dep);cursor:pointer;text-decoration:underline;font-size:12px}
+  .havg{padding:0 18px 10px;font-size:12px;color:var(--muted)}
+  .havg b{color:var(--head)}
+
+  footer{color:var(--muted);font-size:12px;text-align:center;margin:10px 0 24px;line-height:1.6}
+  .hidden{display:none}
+  @media (max-width:560px){
+    .brand img{height:38px}
+    .today-h .t{font-size:19px}
+    .stat-grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar">
+    <div class="brand"><img src="logo.png" alt="Phoenix Marine Group"></div>
+    <div class="proj">
+      <label>Project</label>
+      <select id="project" onchange="onProjectChange(this.value)"></select>
+      <button class="editbtn" onclick="showEditBox()" title="Edit docks / project">⚙ Edit</button>
+      <button class="newbtn" onclick="showNewBox()">＋ New</button>
+      <button class="iconbtn" id="themeBtn" onclick="toggleTheme()" title="Dark / light mode">🌙</button>
+      <span id="syncStatus" class="sync off" title="Sync status">● Local</span>
+    </div>
+  </div>
+
+  <!-- NEW PROJECT -->
+  <div id="newbox" class="panel hidden">
+    <h3>Start a new project</h3>
+    <div class="fld">
+      <label>Project name</label>
+      <input id="newName" type="text" placeholder="e.g. Bruny Island Run" onkeydown="if(event.key==='Enter')createProject()">
+    </div>
+    <div class="fld">
+      <label>Vessel</label>
+      <select id="newVessel" class="fld-sel" onchange="onVesselChange(this,'new')"></select>
+    </div>
+    <div class="fld">
+      <label>Fuel alert (hours)</label>
+      <input id="newFuelH" type="number" min="1" max="48" step="0.5" value="5">
+    </div>
+    <div class="fld">
+      <label>Number of docks</label>
+      <div class="count-row">
+        <div class="stepper">
+          <button type="button" onclick="stepDocks('new',-1)">−</button>
+          <input id="newCount" type="number" min="1" max="12" value="2" oninput="syncDocks('new')">
+          <button type="button" onclick="stepDocks('new',1)">＋</button>
+        </div>
+        <span class="hint">Each trip logs an arrival &amp; departure per dock.</span>
+      </div>
+    </div>
+    <div class="fld">
+      <label>Dock names</label>
+      <div id="newDocks"></div>
+    </div>
+    <div class="actions">
+      <button class="btn primary" onclick="createProject()">Create project</button>
+      <button class="btn ghost" onclick="hideNewBox()">Cancel</button>
+    </div>
+  </div>
+
+  <!-- EDIT PROJECT -->
+  <div id="editbox" class="panel hidden">
+    <h3>Edit project</h3>
+    <div class="fld">
+      <label>Project name</label>
+      <input id="editName" type="text">
+    </div>
+    <div class="fld">
+      <label>Vessel</label>
+      <select id="editVessel" class="fld-sel" onchange="onVesselChange(this,'edit')"></select>
+    </div>
+    <div class="fld">
+      <label>Fuel alert (hours)</label>
+      <input id="editFuelH" type="number" min="1" max="48" step="0.5" value="5">
+    </div>
+    <div class="fld">
+      <label>Number of docks</label>
+      <div class="count-row">
+        <div class="stepper">
+          <button type="button" onclick="stepDocks('edit',-1)">−</button>
+          <input id="editCount" type="number" min="1" max="12" value="2" oninput="syncDocks('edit')">
+          <button type="button" onclick="stepDocks('edit',1)">＋</button>
+        </div>
+        <span class="hint">Changing the count applies to new trips.</span>
+      </div>
+    </div>
+    <div class="fld">
+      <label>Dock names</label>
+      <div id="editDocks"></div>
+    </div>
+    <div class="note">Renaming docks updates everywhere. Existing trips keep their recorded times.</div>
+    <div class="actions">
+      <button class="btn primary" onclick="saveEdit()">Save changes</button>
+      <button class="btn ghost" onclick="hideEditBox()">Cancel</button>
+      <button class="btn danger" onclick="deleteProject()">Delete project</button>
+    </div>
+  </div>
+
+  <div class="fuel" id="fuel"></div>
+
+  <div class="today-h">
+    <div class="t">Today<small id="todayDate"></small></div>
+    <div class="hbadges">
+      <span class="vbadge" id="vesselBadge"></span>
+      <span class="badge" id="tripBadge">0 trips</span>
+    </div>
+  </div>
+
+  <div class="card" id="dayCard"></div>
+
+  <div class="tools">
+    <div class="sp"></div>
+    <button class="btn ghost" onclick="exportXLSX()">⬇️ Export Excel</button>
+    <button class="btn ghost" onclick="document.getElementById('fileIn').click()">⬆️ Import</button>
+    <input type="file" id="fileIn" accept=".csv" class="hidden" onchange="importCSV(event)">
+  </div>
+
+  <details class="summary-card" id="summaryCard">
+    <summary>Summary</summary>
+    <div class="sum-body" id="summaryBody"></div>
+  </details>
+
+  <div class="completed hidden" id="completed"></div>
+
+  <footer>
+    Phoenix Marine Group · Internal trip log — data is stored on this device.<br>
+    To combine records between devices: one exports to Excel, the other uses Import.
+  </footer>
+</div>
+
+<script>
+const KEY='pmg_triplog_v3';
+
+let state=load();
+ensureProject();
+
+/* ---------- storage + migration ---------- */
+function daysToSessions(days){
+  return Object.keys(days||{}).sort().map(date=>{
+    const d=days[date];
+    return {id:uid(),date,startEngines:d.startEngines||null,endEngines:null,ended:true,trips:d.trips||[]};
+  });
+}
+function load(){
+  try{const s=JSON.parse(localStorage.getItem(KEY)); if(s&&s.projects) return s;}catch(e){}
+  // migrate v2 (days map, docks)
+  try{
+    const v2=JSON.parse(localStorage.getItem('pmg_triplog_v2'));
+    if(v2&&v2.projects){
+      v2.projects.forEach(p=>{ if(!p.docks||!p.docks.length)p.docks=['Dock A','Dock B']; p.sessions=daysToSessions(p.days); delete p.days; });
+      localStorage.setItem(KEY, JSON.stringify(v2)); return v2;
+    }
+  }catch(e){}
+  // migrate v1 (fixed A/B, no docks)
+  try{
+    const v1=JSON.parse(localStorage.getItem('pmg_triplog_v1'));
+    if(v1&&v1.projects){
+      v1.projects.forEach(p=>{
+        p.docks=['Dock A','Dock B'];
+        const days=p.days||{};
+        Object.keys(days).forEach(k=>{ days[k].trips=(days[k].trips||[]).map(t=>({legs:[{arr:t.arrA||null,dep:t.depA||null},{arr:t.arrB||null,dep:t.depB||null}]})); });
+        p.sessions=daysToSessions(days); delete p.days;
+      });
+      localStorage.setItem(KEY, JSON.stringify(v1)); return v1;
+    }
+  }catch(e){}
+  return {projects:[], current:null};
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(state)); if(typeof schedulePush==='function') schedulePush(); }
+function ensureProject(){
+  if(!state.vessels||!state.vessels.length) state.vessels=['TASMA'];   // global vessel list, kept forever
+  if(state.projects.length===0){
+    state.projects.push({id:uid(),name:'General',vessel:state.vessels[0],docks:['Dock A','Dock B'],sessions:[]});
+    state.current=state.projects[0].id; save();
+  }
+  state.projects.forEach(p=>{
+    if(!p.docks||!p.docks.length)p.docks=['Dock A','Dock B'];
+    if(!p.vessel) p.vessel=state.vessels[0];
+    if(p.fuelAlertH===undefined) p.fuelAlertH=5;
+    if(!p.sessions)p.sessions=[];
+    if(!p.refuels)p.refuels=[];
+    p.sessions.forEach(s=>{
+      if(s.vessel===undefined) s.vessel=p.vessel;
+      if(s.note===undefined) s.note='';
+      (s.trips||[]).forEach(t=>{
+        if(t.note===undefined) t.note='';
+        if(t.pax===undefined) t.pax=null;
+        (t.legs||[]).forEach((l,i)=>{ if(l.dock===undefined) l.dock=(p.docks[i]!==undefined?p.docks[i]:defaultDockName(i)); });
+      });
+    });
+  });
+  if(!state.current||!state.projects.find(p=>p.id===state.current)){ state.current=state.projects[0].id; save(); }
+}
+function fillVesselSelect(id, selected){
+  const sel=document.getElementById(id); if(!sel) return;
+  sel.innerHTML=state.vessels.map(v=>'<option'+(v===selected?' selected':'')+'>'+esc(v)+'</option>').join('')+'<option value="__add__">＋ Add new vessel…</option>';
+}
+function onVesselChange(sel, which){
+  if(sel.value==='__add__'){
+    const nm=prompt('New vessel name:');
+    if(nm&&nm.trim()){ const name=nm.trim(); if(!state.vessels.includes(name)) state.vessels.push(name); save(); fillVesselSelect(which==='new'?'newVessel':'editVessel', name); }
+    else { fillVesselSelect(which==='new'?'newVessel':'editVessel', state.vessels[0]); }
+  }
+}
+
+/* ---------- theme (dark / light) ---------- */
+function applyTheme(t){ document.documentElement.setAttribute('data-theme', t==='dark'?'dark':'light'); const b=document.getElementById('themeBtn'); if(b) b.textContent=(t==='dark'?'☀️':'🌙'); }
+function toggleTheme(){ const cur=localStorage.getItem('pmg_theme')==='dark'?'dark':'light'; const nx=cur==='dark'?'light':'dark'; localStorage.setItem('pmg_theme',nx); applyTheme(nx); }
+function initTheme(){ applyTheme(localStorage.getItem('pmg_theme')==='dark'?'dark':'light'); }
+
+/* ---------- notes + passengers ---------- */
+function editSessionNote(sid){ const s=sessionById(curProj(),sid); if(!s)return; const v=prompt('Day note:', s.note||''); if(v!==null){ s.note=v.trim(); save(); render(); } }
+function editTripNote(sid,ti){ const s=sessionById(curProj(),sid); if(!s||!s.trips[ti])return; const v=prompt('Trip note:', s.trips[ti].note||''); if(v!==null){ s.trips[ti].note=v.trim(); save(); render(); } }
+function editTripPax(sid,ti){ const s=sessionById(curProj(),sid); if(!s||!s.trips[ti])return; const cur=s.trips[ti].pax!=null?s.trips[ti].pax:''; const v=prompt('Passengers on this trip:', cur); if(v!==null){ const n=parseInt(v,10); s.trips[ti].pax=(String(v).trim()===''||isNaN(n))?null:n; save(); render(); } }
+
+/* ---------- summary + history aggregation ---------- */
+let summaryPeriod='day';
+function setSummaryPeriod(k){ summaryPeriod=k; renderSummary(); }
+let histFrom='', histTo='', histVessel='all';
+function setHistFilter(kind,val){ if(kind==='from')histFrom=val; else if(kind==='to')histTo=val; else if(kind==='vessel')histVessel=val; renderCompleted(); }
+function clearHistFilter(){ histFrom=''; histTo=''; histVessel='all'; renderCompleted(); }
+function completedRoundTrips(s){ let c=0; s.trips.forEach((t,i)=>{ if(tripReturn(s,i)!=null) c++; }); return c; }
+function aggregate(sessions){
+  let days=sessions.length, rtrips=0, nav=0, dock=0, dayDur=0, pax=0, rtMin=0, rtCount=0;
+  sessions.forEach(s=>{
+    const sp=sessionSplit(s); nav+=sp.navMin; dock+=sp.dockMin;
+    if(s.startEngines&&s.endEngines) dayDur+=(durMin(s.startEngines,s.endEngines)||0);
+    s.trips.forEach((t,i)=>{
+      if(t.pax) pax+=Number(t.pax)||0;
+      const ret=tripReturn(s,i);
+      if(ret && t.legs[0] && t.legs[0].arr){ rtrips++; const d=durMin(t.legs[0].arr,ret); if(d!=null){ rtMin+=d; rtCount++; } }
+    });
+  });
+  return {days,rtrips,nav,dock,dayDur,pax,rtMin,rtCount};
+}
+function ymdOffset(days){ const d=new Date(); d.setDate(d.getDate()-days); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function periodBounds(kind){
+  const t=todayKey();
+  if(kind==='day') return {from:t,to:t};
+  if(kind==='week') return {from:ymdOffset(6),to:t};
+  if(kind==='month') return {from:t.slice(0,7)+'-01',to:t};
+  return {from:'0000-00-00',to:'9999-99-99'};
+}
+function refuelsInRange(p,from,to){ return (p.refuels||[]).filter(ms=>{ const d=new Date(ms); const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); return k>=from&&k<=to; }).length; }
+function renderSummary(){
+  const p=curProj(); const b=periodBounds(summaryPeriod);
+  const sessions=p.sessions.filter(s=>s.date>=b.from && s.date<=b.to);
+  const A=aggregate(sessions); const fuel=refuelsInRange(p,b.from,b.to);
+  const labels={day:'Today',week:'7 days',month:'This month',all:'All'};
+  const seg=['day','week','month','all'].map(k=>'<button class="'+(summaryPeriod===k?'on':'')+'" onclick="setSummaryPeriod(\''+k+'\')">'+labels[k]+'</button>').join('');
+  const avgTrip=A.rtCount?fmtMin(Math.round(A.rtMin/A.rtCount)):'—';
+  const avgPerDay=A.days?(A.rtrips/A.days).toFixed(1):'0';
+  document.getElementById('summaryBody').innerHTML=
+    '<div class="seg">'+seg+'</div>'+
+    '<div class="stat-grid">'+
+      '<div class="stat"><div class="n">'+A.rtrips+'</div><div class="l">Round trips</div></div>'+
+      '<div class="stat"><div class="n">'+A.days+'</div><div class="l">Days</div></div>'+
+      '<div class="stat fuel"><div class="n">'+fuel+'</div><div class="l">Refuels</div></div>'+
+      '<div class="stat nav"><div class="n">'+(fmtMin(A.nav)||'0m')+'</div><div class="l">Navigating</div></div>'+
+      '<div class="stat dock"><div class="n">'+(fmtMin(A.dock)||'0m')+'</div><div class="l">In dock</div></div>'+
+      '<div class="stat"><div class="n">'+A.pax+'</div><div class="l">Passengers</div></div>'+
+    '</div>'+
+    '<div class="sum-avg">Avg round trip: <b>'+avgTrip+'</b> · Avg trips/day: <b>'+avgPerDay+'</b>'+(A.dayDur?' · Engine hours: <b>'+fmtMin(A.dayDur)+'</b>':'')+'</div>';
+}
+
+/* ---------- helpers ---------- */
+function pad(n){return String(n).padStart(2,'0');}
+function nowHM(){const d=new Date();return pad(d.getHours())+':'+pad(d.getMinutes());}
+function todayKey(){const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function curProj(){return state.projects.find(p=>p.id===state.current);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function dockName(p,i){return (p.docks[i]!==undefined&&p.docks[i]!=='')?p.docks[i]:('Dock '+(i+1));}
+function defaultDockName(i){return 'Dock '+(i<26?String.fromCharCode(65+i):(i+1));}
+function longDate(k){
+  const [y,m,d]=k.split('-').map(Number);
+  const dt=new Date(y,m-1,d);
+  const days=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const mon=['January','February','March','April','May','June','July','August','September','October','November','December'];
+  return days[dt.getDay()]+', '+mon[m-1]+' '+d+', '+y;
+}
+function shortDate(k){const [y,m,d]=k.split('-').map(Number);const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return mon[m-1]+' '+d;}
+function toMin(hm){ if(!hm)return null; const parts=hm.split(':'); return (+parts[0])*60+(+parts[1]); }
+function durMin(a,b){ const A=toMin(a),B=toMin(b); if(A==null||B==null)return null; let d=B-A; if(d<0)d+=1440; return d; }
+function fmtMin(d){ if(d==null)return null; const h=Math.floor(d/60),m=d%60; if(h&&m)return h+'h '+m+'m'; if(h)return h+'h'; return m+'m'; }
+function fmtDur(a,b){ return fmtMin(durMin(a,b)); }
+function sessionSplit(s){
+  const legs=[]; s.trips.forEach(t=>t.legs.forEach(l=>legs.push(l)));
+  let dock=0, nav=0, has=false;
+  legs.forEach(l=>{ const d=durMin(l.arr,l.dep); if(d!=null){dock+=d;has=true;} });          // arrival→departure = in dock
+  for(let i=0;i<legs.length-1;i++){ const d=durMin(legs[i].dep, legs[i+1].arr); if(d!=null){nav+=d;has=true;} }  // departure→next arrival = navigating
+  return {dockMin:dock, navMin:nav, has};
+}
+
+function activeSession(p){ return p.sessions.find(s=>!s.ended); }
+function sessionById(p,id){ return p.sessions.find(s=>s.id===id); }
+
+/* ---------- fuel log (independent of trips) ---------- */
+function fuelAlertH(){ const p=curProj(); return (p&&p.fuelAlertH)?p.fuelAlertH:5; }
+function fmtWhen(ms){
+  const d=new Date(ms);
+  const k=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+  const t=pad(d.getHours())+':'+pad(d.getMinutes());
+  return (k===todayKey()?'today':shortDate(k))+' '+t;
+}
+let fuelOpen=false;
+function toggleFuel(){ fuelOpen=!fuelOpen; renderFuel(); }
+function logRefuel(){ const p=curProj(); if(!p.refuels)p.refuels=[]; p.refuels.push(Date.now()); save(); renderFuel(); }
+function delFuel(t){ const p=curProj(); if(!confirm('Delete this refuel entry?'))return; p.refuels=p.refuels.filter(x=>x!==t); save(); renderFuel(); }
+function renderFuel(){
+  const p=curProj(); const el=document.getElementById('fuel'); if(!el||!p) return;
+  if(!p.refuels||p.refuels.length===0){
+    el.className='fuel';
+    el.innerHTML='<span class="ico">⛽</span><div class="info"><b>Fuel</b> — no refuel logged yet</div>'+
+      '<button class="logbtn" onclick="logRefuel()">Log refuel</button>';
+    return;
+  }
+  const arr=[...p.refuels].sort((a,b)=>a-b);
+  const last=arr[arr.length-1];
+  const agoMin=Math.max(0,Math.floor((Date.now()-last)/60000));
+  const limit=fuelAlertH()*60;
+  const overdue=agoMin>=limit;
+  const leftMin=Math.max(0,limit-agoMin);
+  const status = overdue
+    ? '<span class="due-badge"><span class="dot"></span>Refuel due ('+fuelAlertH()+'h+)</span>'
+    : '<span class="ago">· next in '+(fmtMin(leftMin)||'0m')+'</span>';
+  let html='<span class="ico">⛽</span>'+
+    '<div class="info"><b>Last refuel:</b> '+fmtWhen(last)+' <span class="ago">('+(fmtMin(agoMin)||'0m')+' ago)</span> '+status+'</div>'+
+    '<button class="logbtn" onclick="logRefuel()">Log refuel</button>'+
+    '<button class="chev" onclick="toggleFuel()" title="Show refuel log">▾</button>';
+  if(fuelOpen){
+    const items=arr.map((t,i)=>({t, gap:i>0?Math.round((t-arr[i-1])/60000):null})).reverse();
+    html+='<div class="fuel-list">';
+    items.forEach(it=>{
+      html+='<div class="fuel-item"><span class="ft">'+fmtWhen(it.t)+'</span>'+
+        '<span class="fg">'+(it.gap!=null?('+'+(fmtMin(it.gap)||'0m')+' after previous'):'first refuel')+'</span>'+
+        '<button class="mini-x" title="Delete" onclick="delFuel('+it.t+')">🗑️</button></div>';
+    });
+    html+='<div class="fuel-count">'+arr.length+' refuel'+(arr.length===1?'':'s')+' logged</div></div>';
+  }
+  el.className='fuel'+(overdue?' due':'')+(fuelOpen?' open':'');
+  el.innerHTML=html;
+}
+
+/* ---------- dock config editors ---------- */
+function renderDockInputs(containerId, names){
+  const c=document.getElementById(containerId);
+  c.innerHTML=names.map((nm,i)=>
+    '<div class="dockrow"><span class="dl">Dock '+(i+1)+'</span>'+
+    '<input type="text" value="'+esc(nm)+'" placeholder="'+esc(defaultDockName(i))+'"></div>').join('');
+}
+function readDockInputs(containerId){ return [...document.getElementById(containerId).querySelectorAll('input')].map(x=>x.value); }
+function syncDocks(which){
+  const countId=which==='new'?'newCount':'editCount';
+  const listId=which==='new'?'newDocks':'editDocks';
+  let n=parseInt(document.getElementById(countId).value,10);
+  if(isNaN(n)) return;
+  n=Math.max(1,Math.min(12,n));
+  const cur=readDockInputs(listId); const names=[];
+  for(let i=0;i<n;i++) names.push(cur[i]!==undefined?cur[i]:defaultDockName(i));
+  renderDockInputs(listId,names);
+}
+function stepDocks(which,delta){
+  const inp=document.getElementById(which==='new'?'newCount':'editCount');
+  let n=(parseInt(inp.value,10)||1)+delta; n=Math.max(1,Math.min(12,n));
+  inp.value=n; syncDocks(which);
+}
+
+/* ---------- new project ---------- */
+function showNewBox(){
+  hideEditBox();
+  document.getElementById('newName').value='';
+  document.getElementById('newCount').value=2;
+  fillVesselSelect('newVessel', state.vessels[0]);
+  document.getElementById('newFuelH').value=5;
+  renderDockInputs('newDocks',['Dock A','Dock B']);
+  document.getElementById('newbox').classList.remove('hidden');
+  document.getElementById('newName').focus();
+}
+function hideNewBox(){document.getElementById('newbox').classList.add('hidden');}
+function createProject(){
+  const name=document.getElementById('newName').value.trim();
+  if(!name){document.getElementById('newName').focus();return;}
+  const docks=readDockInputs('newDocks').map((v,i)=>v.trim()||defaultDockName(i));
+  const vessel=document.getElementById('newVessel').value;
+  const fh=parseFloat(document.getElementById('newFuelH').value); const fuelAlertHrs=(isNaN(fh)||fh<=0)?5:fh;
+  const p={id:uid(),name,vessel:(vessel==='__add__'?state.vessels[0]:vessel),fuelAlertH:fuelAlertHrs,docks,sessions:[]};
+  state.projects.push(p); state.current=p.id; save();
+  hideNewBox(); render();
+}
+
+/* ---------- edit project ---------- */
+function showEditBox(){
+  hideNewBox();
+  const p=curProj();
+  document.getElementById('editName').value=p.name;
+  fillVesselSelect('editVessel', p.vessel||state.vessels[0]);
+  document.getElementById('editFuelH').value=(p.fuelAlertH||5);
+  document.getElementById('editCount').value=p.docks.length;
+  renderDockInputs('editDocks',p.docks.slice());
+  document.getElementById('editbox').classList.remove('hidden');
+}
+function hideEditBox(){document.getElementById('editbox').classList.add('hidden');}
+function saveEdit(){
+  const p=curProj();
+  const name=document.getElementById('editName').value.trim();
+  if(!name){document.getElementById('editName').focus();return;}
+  p.name=name;
+  const vessel=document.getElementById('editVessel').value;
+  p.vessel=(vessel==='__add__'?(p.vessel||state.vessels[0]):vessel);
+  const fh=parseFloat(document.getElementById('editFuelH').value); p.fuelAlertH=(isNaN(fh)||fh<=0)?5:fh;
+  p.docks=readDockInputs('editDocks').map((v,i)=>v.trim()||defaultDockName(i));
+  save(); hideEditBox(); render();
+}
+function deleteProject(){
+  const p=curProj();
+  if(!confirm('Delete project "'+p.name+'" and all its records?')) return;
+  state.projects=state.projects.filter(x=>x.id!==p.id);
+  if(state.projects.length===0){ state.projects.push({id:uid(),name:'General',vessel:state.vessels[0],docks:['Dock A','Dock B'],sessions:[]}); }
+  state.current=state.projects[0].id; save(); hideEditBox(); render();
+}
+function onProjectChange(v){
+  if(v==='__new__'){document.getElementById('project').value=state.current;showNewBox();return;}
+  state.current=v; save(); hideEditBox(); expandedTrips.clear(); pendingArrDock=null; render();
+}
+
+/* ---------- day / session flow ---------- */
+function startEngines(){
+  const p=curProj();
+  if(activeSession(p)) return;
+  p.sessions.push({id:uid(),date:todayKey(),vessel:p.vessel,note:'',startEngines:nowHM(),endEngines:null,ended:false,trips:[]});
+  pendingArrDock=null; save(); expandedTrips.clear(); render();
+}
+function endDay(){
+  const p=curProj(); const s=activeSession(p); if(!s) return;
+  if(!confirm('End the day and log engine shutdown now?')) return;
+  s.endEngines=nowHM(); s.ended=true; pendingArrDock=null; save(); expandedTrips.clear(); render();
+}
+function homeDock(p){ return p.docks[0]||'Dock A'; }
+let pendingArrDock=null;
+/* A trip is a round trip: it starts on arrival at the home dock (Dock A) and ends
+   when you arrive at the home dock again — that arrival opens the next trip. */
+function pending(s){
+  if(!s||!s.startEngines) return null;
+  const p=curProj(); const home=homeDock(p);
+  const trips=s.trips;
+  if(trips.length===0) return {kind:'arr', dock:home, mode:'start'};
+  const last=trips[trips.length-1];
+  const lastLeg=last.legs[last.legs.length-1];
+  if(lastLeg && lastLeg.arr && !lastLeg.dep) return {kind:'dep', dock:lastLeg.dock, mode:'leg'};
+  const n=last.legs.length;
+  const suggest = n<p.docks.length ? p.docks[n] : home;   // next dock in sequence, or home to close
+  return {kind:'arr', dock:suggest, mode:'continue'};
+}
+function onArrDockChange(sel){
+  const p=curProj();
+  if(sel.value==='__add__'){ const nm=prompt('New dock name:'); if(nm&&nm.trim()){ const name=nm.trim(); if(!p.docks.includes(name)) p.docks.push(name); pendingArrDock=name; save(); } render(); return; }
+  pendingArrDock=sel.value; render();
+}
+function logNext(){
+  const s=activeSession(curProj()); if(!s) return;
+  const pend=pending(s); if(!pend) return;
+  if(pend.kind==='dep'){
+    const last=s.trips[s.trips.length-1]; const leg=last.legs[last.legs.length-1];
+    if(leg && leg.arr && !leg.dep){ leg.dep=nowHM(); pendingArrDock=null; save(); render(); }
+    return;
+  }
+  logArrival(pendingArrDock || pend.dock);
+}
+function logArrival(dock){
+  const p=curProj(); const s=activeSession(p); if(!s) return;
+  const home=homeDock(p);
+  const trips=s.trips; const last=trips[trips.length-1];
+  if(!last || dock===home){ trips.push({legs:[{dock:home, arr:nowHM(), dep:null}], note:'', pax:null}); }  // arriving home starts a new trip (closing the previous one)
+  else { last.legs.push({dock:dock, arr:nowHM(), dep:null}); }                          // arriving elsewhere adds a stop
+  pendingArrDock=null; save(); render();
+}
+function changeLegDock(sel, sid, ti, li){
+  const p=curProj(); const s=sessionById(p,sid); if(!s||!s.trips[ti]||!s.trips[ti].legs[li]) return;
+  if(sel.value==='__add__'){ const nm=prompt('New dock name:'); if(nm&&nm.trim()){ const name=nm.trim(); if(!p.docks.includes(name)) p.docks.push(name); s.trips[ti].legs[li].dock=name; save(); } render(); return; }
+  s.trips[ti].legs[li].dock=sel.value; save(); render();
+}
+function dockOptions(p,current){ let o=p.docks.slice(); if(current&&!o.includes(current)) o.unshift(current); return o.map(d=>'<option'+(d===current?' selected':'')+'>'+esc(d)+'</option>').join('')+'<option value="__add__">＋ Add new dock…</option>'; }
+function dockSelHTML(p,current,onchange){ return '<select class="dock-sel" onchange="'+onchange+'">'+dockOptions(p,current)+'</select>'; }
+function legRowHTML(word, ty, leg, i, idx, dockLabelHTML, sid){
+  const val=leg[ty];
+  const valHtml = val
+    ? '<span class="val editable" title="Edit time" onclick="editLeg(this,\''+sid+'\','+idx+','+i+',\''+ty+'\')">'+val+'</span>'
+    : '<span class="val pending">—</span>';
+  return '<div class="leg '+ty+'"><span class="lbl"><span class="dot"></span>'+word+' — '+dockLabelHTML+'</span>'+valHtml+'</div>';
+}
+function bigBtnHTML(onclick,label,sub){ return '<button class="bigbtn b-next" onclick="'+onclick+'"><span class="ico">＋</span><span>'+esc(label)+'<small>'+esc(sub)+'</small></span></button>'; }
+function tripMetaHTML(sid, idx, t){
+  const pax=(t.pax!=null)?('<b>'+t.pax+'</b> pax'):'Add pax';
+  const note=(t.note)?('<b>'+esc(t.note)+'</b>'):'Add note';
+  return '<div class="metarow">'+
+    '<span class="chip" onclick="editTripPax(\''+sid+'\','+idx+')"><span class="k">👥</span>'+pax+'</span>'+
+    '<span class="chip" onclick="editTripNote(\''+sid+'\','+idx+')"><span class="k">📝</span>'+note+'</span>'+
+    '</div>';
+}
+function dayNoteHTML(sid, note){
+  return '<div class="daynote" onclick="editSessionNote(\''+sid+'\')"><span class="k">Day note</span>'+
+    (note?esc(note):'<span style="color:var(--muted)">Tap to add a note for the day</span>')+'</div>';
+}
+function tripReturn(s,idx){ const next=s.trips[idx+1]; return (next&&next.legs[0])?next.legs[0].arr:null; }
+function tripRoundDur(s,idx){ const first=s.trips[idx].legs[0]&&s.trips[idx].legs[0].arr; const ret=tripReturn(s,idx); return (first&&ret)?fmtDur(first,ret):null; }
+function undoLast(){
+  const p=curProj(); const s=activeSession(p); if(!s) return;
+  pendingArrDock=null;
+  if(s.trips.length){
+    const last=s.trips[s.trips.length-1];
+    const seq=[];
+    last.legs.forEach((l,i)=>{seq.push([i,'arr']);seq.push([i,'dep']);});
+    for(let k=seq.length-1;k>=0;k--){
+      const [i,ty]=seq[k];
+      if(last.legs[i][ty]){ last.legs[i][ty]=null; if(last.legs.every(l=>!l.arr&&!l.dep)) s.trips.pop(); save(); render(); return; }
+    }
+    s.trips.pop(); save(); render(); return;
+  }
+  // no trips yet -> undoing cancels the day (removes the session)
+  if(!confirm('Undo "Start engines"? This cancels the current day.')) return;
+  p.sessions=p.sessions.filter(x=>x.id!==s.id); save(); render();
+}
+function delTrip(sessionId, idx){
+  const p=curProj(); const s=sessionById(p,sessionId); if(!s) return;
+  if(!confirm('Delete Trip '+(idx+1)+'?')) return;
+  s.trips.splice(idx,1); save(); render();
+}
+function delSession(sessionId){
+  const p=curProj(); const s=sessionById(p,sessionId); if(!s) return;
+  if(!confirm('Delete this whole day and its '+s.trips.length+' trip(s)?')) return;
+  p.sessions=p.sessions.filter(x=>x.id!==sessionId); save(); render();
+}
+
+/* ---------- collapse + inline time editing ---------- */
+let expandedTrips=new Set();
+let expandedSessions=new Set();
+function onTripToggle(idx,open){ if(open) expandedTrips.add(idx); else expandedTrips.delete(idx); }
+function onSessionToggle(id,open){ if(open) expandedSessions.add(id); else expandedSessions.delete(id); }
+
+function swapToTimeInput(el, val, onDone){
+  const inp=document.createElement('input');
+  inp.type='time'; inp.value=val||''; inp.className='time-edit';
+  let done=false;
+  const finish=(commit)=>{ if(done)return; done=true; onDone(commit, inp.value); };
+  inp.addEventListener('change',()=>finish(true));
+  inp.addEventListener('blur',()=>finish(true));
+  inp.addEventListener('keydown',(e)=>{ if(e.key==='Enter'){e.preventDefault();inp.blur();} else if(e.key==='Escape'){finish(false);} });
+  el.replaceWith(inp); inp.focus();
+  try{ if(inp.showPicker) inp.showPicker(); }catch(e){}
+}
+function editLeg(el, sessionId, ti, li, ty){
+  const p=curProj(); const s=sessionById(p,sessionId); if(!s||!s.trips[ti]) return;
+  const leg=s.trips[ti].legs[li];
+  swapToTimeInput(el, leg[ty]||'', (commit,val)=>{ if(commit){ leg[ty]=val||null; save(); } render(); });
+}
+function editEngine(el, sessionId, which){
+  const p=curProj(); const s=sessionById(p,sessionId); if(!s) return;
+  const key=which==='end'?'endEngines':'startEngines';
+  swapToTimeInput(el, s[key]||'', (commit,val)=>{
+    if(commit){ if(which==='start'){ if(val) s[key]=val; } else { s[key]=val||null; } save(); }
+    render();
+  });
+}
+
+/* ---------- render ---------- */
+function render(){
+  const p=curProj();
+  const sel=document.getElementById('project'); sel.innerHTML='';
+  state.projects.forEach(pp=>{const o=document.createElement('option');o.value=pp.id;o.textContent=pp.name;sel.appendChild(o);});
+  const on=document.createElement('option');on.value='__new__';on.textContent='＋ New project…';sel.appendChild(on);
+  sel.value=state.current;
+
+  const s=activeSession(p);
+  document.getElementById('todayDate').textContent=longDate(s?s.date:todayKey());
+  document.getElementById('vesselBadge').textContent='🚢 '+(p.vessel||state.vessels[0]);
+  const badge=document.getElementById('tripBadge');
+  if(s){ const n=s.trips.length; badge.textContent=n+' trip'+(n===1?'':'s'); }
+  else { badge.textContent='Ready to start'; }
+
+  const card=document.getElementById('dayCard');
+
+  if(!s){
+    card.innerHTML=
+      '<div class="start-cta">'+
+        '<p>Start the day by logging engine start. This is recorded once.</p>'+
+        '<button class="bigbtn b-start" onclick="startEngines()">'+
+          '<span class="ico">▶</span> START ENGINES<small>Logs today’s date &amp; time</small></button>'+
+      '</div>';
+    renderCompleted(); renderSummary(); renderFuel(); return;
+  }
+
+  let html='';
+  html+='<div class="engines"><div class="l"><span class="ico">⚓</span>'+
+        '<div>Engines started<div class="sub">Start of day</div></div></div>'+
+        '<div class="time editable" title="Edit time" onclick="editEngine(this,\''+s.id+'\',\'start\')">'+s.startEngines+'</div></div>';
+
+  html+=dayNoteHTML(s.id, s.note);
+
+  const home=homeDock(p);
+  html+='<div class="trips">';
+  if(s.trips.length===0){
+    html+='<div class="empty">Ready for Trip 1. Tap below when you arrive at '+esc(home)+'.</div>';
+  }
+  s.trips.forEach((t,idx)=>{
+    const complete = idx < s.trips.length-1;   // a trip is closed once the next one has started (return to home)
+    let legsHtml='';
+    t.legs.forEach((leg,i)=>{
+      legsHtml+=legRowHTML('Arrival','arr',leg,i,idx, dockSelHTML(p,leg.dock,'changeLegDock(this,\''+s.id+'\','+idx+','+i+')'), s.id);
+      legsHtml+=legRowHTML('Departure','dep',leg,i,idx, esc(leg.dock), s.id);
+    });
+    if(complete){
+      const first=(t.legs[0]&&t.legs[0].arr)||'—';
+      const ret=tripReturn(s,idx)||'—';
+      const dur=tripRoundDur(s,idx);
+      const open=expandedTrips.has(idx)?' open':'';
+      html+='<details class="trip-done"'+open+' ontoggle="onTripToggle('+idx+',this.open)">'+
+        '<summary><span class="n">Trip '+(idx+1)+'</span><span class="sum">'+first+' → '+ret+(dur?' · '+dur:'')+'</span>'+
+        '<span class="st st-done">Complete</span><span class="arw">▾</span></summary>'+
+        '<div class="legs">'+legsHtml+'</div>'+
+        (dur?'<div class="tripdur">⏱ Round trip — '+dur+' · back at '+esc(home)+' '+ret+'</div>':'')+
+        tripMetaHTML(s.id,idx,t)+'</details>';
+    } else {
+      html+='<div class="trip"><div class="trip-h"><span class="n">Trip '+(idx+1)+'</span>'+
+        '<span class="st st-live">In progress</span></div><div class="legs">'+legsHtml+'</div>'+
+        tripMetaHTML(s.id,idx,t)+'</div>';
+    }
+  });
+  html+='</div>';
+
+  const pend=pending(s);
+  let actionHtml='';
+  if(pend.kind==='dep'){
+    actionHtml=bigBtnHTML('logNext()','Log Departure — '+pend.dock,'Records current time · Trip '+s.trips.length);
+  } else if(pend.mode==='start'){
+    actionHtml=bigBtnHTML('logNext()','Log Arrival — '+home,'Arriving at '+home+' starts Trip 1');
+  } else {
+    if(pendingArrDock===null || !p.docks.includes(pendingArrDock)) pendingArrDock=pend.dock;
+    const isHome=(pendingArrDock===home);
+    let sub;
+    if(isHome){ sub='Back at '+home+' — ends Trip '+s.trips.length+', starts Trip '+(s.trips.length+1); }
+    else { sub='Adds a stop to Trip '+s.trips.length; }
+    actionHtml='<div class="arrpick">Arriving at '+dockSelHTML(p,pendingArrDock,'onArrDockChange(this)')+'</div>'+
+      bigBtnHTML('logNext()','Log Arrival — '+pendingArrDock,sub);
+  }
+  html+='<div class="action">'+actionHtml+
+        '<button class="undo" onclick="undoLast()">↩ Undo last entry</button>'+
+        '<button class="endday" onclick="endDay()"><span>🏁 END DAY<small>Logs engine shutdown &amp; closes the day</small></span></button>'+
+        '</div>';
+
+  card.innerHTML=html;
+  renderCompleted();
+  renderSummary();
+  renderFuel();
+}
+
+function renderCompleted(){
+  const p=curProj();
+  let done=p.sessions.filter(s=>s.ended);
+  done.sort((a,b)=> (b.date+b.id).localeCompare(a.date+a.id));
+  const wrap=document.getElementById('completed');
+  if(done.length===0){ wrap.classList.add('hidden'); wrap.innerHTML=''; return; }
+  wrap.classList.remove('hidden');
+
+  // vessel options seen in history
+  const vessels=[...new Set(done.map(s=>s.vessel||p.vessel).filter(Boolean))];
+  // apply filters
+  let filtered=done.filter(s=>
+    (!histFrom || s.date>=histFrom) &&
+    (!histTo || s.date<=histTo) &&
+    (histVessel==='all' || (s.vessel||p.vessel)===histVessel)
+  );
+
+  let html='<div class="ch">Completed days</div>';
+  // filters UI
+  html+='<div class="hfilters">From '+
+    '<input type="date" id="histFrom" value="'+esc(histFrom)+'" onchange="setHistFilter(\'from\',this.value)"> To '+
+    '<input type="date" id="histTo" value="'+esc(histTo)+'" onchange="setHistFilter(\'to\',this.value)"> '+
+    'Vessel <select onchange="setHistFilter(\'vessel\',this.value)"><option value="all"'+(histVessel==='all'?' selected':'')+'>All</option>'+
+      vessels.map(v=>'<option'+(histVessel===v?' selected':'')+'>'+esc(v)+'</option>').join('')+'</select>'+
+    ((histFrom||histTo||histVessel!=='all')?'<button class="clearf" onclick="clearHistFilter()">clear</button>':'')+
+    '</div>';
+  // averages for filtered set
+  const A=aggregate(filtered);
+  const avgTrip=A.rtCount?fmtMin(Math.round(A.rtMin/A.rtCount)):'—';
+  const avgPerDay=A.days?(A.rtrips/A.days).toFixed(1):'0';
+  html+='<div class="havg">'+filtered.length+' day'+(filtered.length===1?'':'s')+' · <b>'+A.rtrips+'</b> round trips · avg trip <b>'+avgTrip+'</b> · avg <b>'+avgPerDay+'</b>/day · <b>'+A.pax+'</b> pax · nav <b>'+(fmtMin(A.nav)||'0m')+'</b> · dock <b>'+(fmtMin(A.dock)||'0m')+'</b></div>';
+
+  if(filtered.length===0){ html+='<div class="empty" style="padding:16px">No days match the filter.</div>'; wrap.innerHTML=html; return; }
+
+  filtered.forEach(s=>{
+    const open=expandedSessions.has(s.id)?' open':'';
+    const off=s.endEngines?('⏻ '+s.endEngines):'<span class="off">running</span>';
+    const total=(s.startEngines&&s.endEngines)?fmtDur(s.startEngines,s.endEngines):null;
+    const split=sessionSplit(s);
+    const paxTot=s.trips.reduce((a,t)=>a+(Number(t.pax)||0),0);
+    html+='<details class="session"'+open+' ontoggle="onSessionToggle(\''+s.id+'\',this.open)">'+
+      '<summary><span class="n">'+shortDate(s.date)+'</span>'+
+      '<span class="sum">🚢 '+esc(s.vessel||p.vessel||'')+' · ⚓ '+(s.startEngines||'—')+' → '+off+(total?' · <b class="tdur">'+total+'</b>':'')+' · '+completedRoundTrips(s)+' trips</span>'+
+      '<span class="arw" style="margin-left:auto">▾</span></summary>'+
+      '<div class="sess-body">'+
+        '<div class="sess-eng">'+
+          '<div><span class="k">Engines started</span><span class="v editable" title="Edit time" onclick="editEngine(this,\''+s.id+'\',\'start\')">'+(s.startEngines||'—')+'</span></div>'+
+          '<div><span class="k">Engines shutdown</span><span class="v editable" title="Edit time" onclick="editEngine(this,\''+s.id+'\',\'end\')">'+(s.endEngines||'—')+'</span></div>'+
+          (total?'<div><span class="k">Total duration</span><span class="v tdur">'+total+'</span></div>':'')+
+          (split.has?'<div><span class="k">Navigating</span><span class="v" style="color:var(--dep)">'+(fmtMin(split.navMin)||'0m')+'</span></div>':'')+
+          (split.has?'<div><span class="k">In dock</span><span class="v" style="color:var(--steel-d)">'+(fmtMin(split.dockMin)||'0m')+'</span></div>':'')+
+          (paxTot?'<div><span class="k">Passengers</span><span class="v">'+paxTot+'</span></div>':'')+
+        '</div>'+
+        dayNoteHTML(s.id, s.note);
+    if(s.trips.length){
+      s.trips.forEach((t,idx)=>{
+        const seq=t.legs.map((leg,i)=>{
+          const a='<span class="val-h editable" title="Edit time" onclick="editLeg(this,\''+s.id+'\','+idx+','+i+',\'arr\')">'+(leg.arr||'—')+'</span>';
+          const dp='<span class="val-h editable" title="Edit time" onclick="editLeg(this,\''+s.id+'\','+idx+','+i+',\'dep\')">'+(leg.dep||'—')+'</span>';
+          return '<span class="leg-x">'+esc(leg.dock||dockName(p,i))+' '+a+'<span class="arrow"> → </span>'+dp+'</span>';
+        }).join('<span class="arrow"> · </span>');
+        const dur=tripRoundDur(s,idx);
+        const extra=(t.pax!=null?' 👥'+t.pax:'')+(t.note?' 📝'+esc(t.note):'');
+        html+='<div class="hist-trip"><span class="tn">Trip '+(idx+1)+'</span><span class="seq">'+seq+(dur?' <span class="tdur">('+dur+')</span>':'')+(extra?'<span style="color:var(--muted)"> ·'+extra+'</span>':'')+'</span>'+
+          '<button class="mini-x" title="Delete trip" onclick="delTrip(\''+s.id+'\','+idx+')">🗑️</button></div>';
+      });
+    } else {
+      html+='<div class="empty" style="padding:12px">No trips logged this day.</div>';
+    }
+    html+='<button class="sess-del" onclick="delSession(\''+s.id+'\')">Delete this day</button>';
+    html+='</div></details>';
+  });
+  wrap.innerHTML=html;
+}
+
+/* ---------- export / import ---------- */
+function csvq(s){s=String(s);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;}
+function maxLegs(p){ let m=p.docks.length; p.sessions.forEach(s=>s.trips.forEach(t=>{if(t.legs.length>m)m=t.legs.length;})); return m; }
+function exportCSV(){
+  const p=curProj();
+  const cols=maxLegs(p);
+  const header=['Project','Vessel','Date','EnginesStart','EnginesEnd','Trip','Pax','TripNote','DayNote'];
+  for(let i=0;i<cols;i++){ const nm=dockName(p,i); header.push('Arr '+nm,'Dep '+nm); }
+  const vessel=p.vessel||'';
+  const rows=[];
+  const sorted=[...p.sessions].sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+  sorted.forEach(s=>{
+    const sv=s.vessel||vessel;
+    if(s.trips.length===0){ const r=[p.name,sv,s.date,s.startEngines||'',s.endEngines||'','','','',s.note||'']; for(let i=0;i<cols;i++)r.push('',''); rows.push(r); }
+    s.trips.forEach((t,i)=>{
+      const r=[p.name,sv,s.date,s.startEngines||'',s.endEngines||'',i+1,(t.pax!=null?t.pax:''),t.note||'',s.note||''];
+      for(let j=0;j<cols;j++){ const leg=t.legs[j]; r.push(leg?leg.arr||'':'', leg?leg.dep||'':''); }
+      rows.push(r);
+    });
+  });
+  if(rows.length===0){ alert('No data to export in this project.'); return; }
+  let csv=header.map(csvq).join(',')+'\n';
+  rows.forEach(r=>csv+=r.map(csvq).join(',')+'\n');
+  const blob=new Blob(['﻿'+csv],{type:'text/csv;charset=utf-8;'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='phoenix_triplog_'+p.name.replace(/[^\w-]+/g,'_')+'_'+todayKey()+'.csv';
+  a.click();
+}
+/* ---------- export to a real .xlsx (no external libraries) ---------- */
+const CT_XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'+
+  '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'+
+  '<Default Extension="xml" ContentType="application/xml"/>'+
+  '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+
+  '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>'+
+  '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
+const RELS_XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
+const WB_XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'+
+  '<sheets><sheet name="Trip Log" sheetId="1" r:id="rId1"/></sheets></workbook>';
+const WBRELS_XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+
+  '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>'+
+  '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
+const STYLES_XML='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+  '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+
+  '<fonts count="3"><font><sz val="11"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="11"/><name val="Calibri"/></font>'+
+  '<font><b/><sz val="11"/><color rgb="FF152232"/><name val="Calibri"/></font></fonts>'+
+  '<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>'+
+  '<fill><patternFill patternType="solid"><fgColor rgb="FFDDE4E8"/></patternFill></fill></fills>'+
+  '<borders count="1"><border/></borders>'+
+  '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'+
+  '<cellXfs count="3">'+
+  '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
+  '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>'+
+  '<xf numFmtId="0" fontId="2" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/></cellXfs>'+
+  '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
+function xmlesc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function colLetter(i){ let s=''; i++; while(i>0){ const m=(i-1)%26; s=String.fromCharCode(65+m)+s; i=Math.floor((i-1)/26); } return s; }
+function xText(v){return {v:v,style:0,num:false};}
+function xBold(v){return {v:v,style:1,num:false};}
+function xHead(v){return {v:v,style:2,num:false};}
+function xNum(v){return {v:v,style:0,num:true};}
+function crc32(bytes){ let crc=0xFFFFFFFF; for(let i=0;i<bytes.length;i++){ let c=(crc^bytes[i])&0xFF; for(let k=0;k<8;k++) c=c&1?(0xEDB88320^(c>>>1)):(c>>>1); crc=(crc>>>8)^c; } return (crc^0xFFFFFFFF)>>>0; }
+function zipStore(files){
+  const enc=new TextEncoder(); const u16=v=>[v&255,(v>>>8)&255]; const u32=v=>[v&255,(v>>>8)&255,(v>>>16)&255,(v>>>24)&255];
+  const chunks=[], central=[]; let offset=0;
+  files.forEach(f=>{
+    const name=enc.encode(f.name), data=f.data, crc=crc32(data);
+    const lh=[0x50,0x4b,0x03,0x04].concat(u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0));
+    const local=new Uint8Array(lh.length+name.length+data.length);
+    local.set(lh,0); local.set(name,lh.length); local.set(data,lh.length+name.length); chunks.push(local);
+    const cd=[0x50,0x4b,0x01,0x02].concat(u16(20),u16(20),u16(0),u16(0),u16(0),u16(0),u32(crc),u32(data.length),u32(data.length),u16(name.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(offset));
+    const cent=new Uint8Array(cd.length+name.length); cent.set(cd,0); cent.set(name,cd.length); central.push(cent); offset+=local.length;
+  });
+  const cSize=central.reduce((a,c)=>a+c.length,0), cOff=offset;
+  const eocd=new Uint8Array([0x50,0x4b,0x05,0x06,0,0,0,0].concat(u16(files.length),u16(files.length),u32(cSize),u32(cOff),u16(0)));
+  const all=chunks.concat(central,[eocd]); const total=all.reduce((a,c)=>a+c.length,0);
+  const out=new Uint8Array(total); let pp=0; all.forEach(c=>{out.set(c,pp);pp+=c.length;}); return out;
+}
+function buildSheetXML(rows, widths){
+  let sd='';
+  rows.forEach((cells,ri)=>{
+    const r=ri+1; let cs='';
+    cells.forEach((cell,ci)=>{
+      if(cell==null) return;
+      const ref=colLetter(ci)+r;
+      if(cell.num) cs+='<c r="'+ref+'" s="'+cell.style+'"><v>'+cell.v+'</v></c>';
+      else cs+='<c r="'+ref+'" t="inlineStr" s="'+cell.style+'"><is><t xml:space="preserve">'+xmlesc(cell.v)+'</t></is></c>';
+    });
+    sd+='<row r="'+r+'">'+cs+'</row>';
+  });
+  const cols='<cols>'+widths.map((w,i)=>'<col min="'+(i+1)+'" max="'+(i+1)+'" width="'+w+'" customWidth="1"/>').join('')+'</cols>';
+  return '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'+
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'+cols+'<sheetData>'+sd+'</sheetData></worksheet>';
+}
+function exportXLSX(){
+  const p=curProj();
+  const rows=[];
+  rows.push([xHead('Item'),xHead('Time'),xHead('Start'),xHead('End'),xHead('Duration'),xHead('Pax'),xHead('Note')]);
+  const sorted=[...p.sessions].sort((a,b)=>(a.date+a.id).localeCompare(b.date+b.id));
+  if(sorted.length===0){ alert('No data to export in this project.'); return; }
+  sorted.forEach(s=>{
+    const dayDur=(s.startEngines&&s.endEngines)?fmtDur(s.startEngines,s.endEngines):'';
+    rows.push([xHead(longDate(s.date)+' — '+(s.vessel||p.vessel||'')),null,xHead(s.startEngines||'—'),xHead(s.endEngines||'—'),xHead(dayDur),null,s.note?xText(s.note):null]);
+    s.trips.forEach((t,idx)=>{
+      const start=(t.legs[0]&&t.legs[0].arr)||'';
+      const ret=tripReturn(s,idx);
+      if(!ret && t.legs.length===1 && !t.legs[0].dep) return;   // final return stub (already shown as previous trip's return arrival)
+      const dur=ret?tripRoundDur(s,idx):'';
+      rows.push([xBold('Trip '+(idx+1)),null,xBold(start),xBold(ret||''),xBold(dur||''),(t.pax!=null?xNum(t.pax):null),t.note?xText(t.note):null]);
+      // events, chronological: departure dock A, arrival dock B, departure dock B, ..., arrival dock A (return)
+      t.legs.forEach((leg,i)=>{
+        rows.push([xText('        Departure — '+leg.dock), xText(leg.dep||'')]);
+        if(i+1<t.legs.length) rows.push([xText('        Arrival — '+t.legs[i+1].dock), xText(t.legs[i+1].arr||'')]);
+      });
+      if(ret) rows.push([xText('        Arrival — '+t.legs[0].dock), xText(ret)]);
+    });
+    rows.push([]);
+  });
+  const sheet=buildSheetXML(rows,[38,10,10,10,12,6,44]);
+  const enc=new TextEncoder();
+  const files=[
+    {name:'[Content_Types].xml', data:enc.encode(CT_XML)},
+    {name:'_rels/.rels', data:enc.encode(RELS_XML)},
+    {name:'xl/workbook.xml', data:enc.encode(WB_XML)},
+    {name:'xl/_rels/workbook.xml.rels', data:enc.encode(WBRELS_XML)},
+    {name:'xl/styles.xml', data:enc.encode(STYLES_XML)},
+    {name:'xl/worksheets/sheet1.xml', data:enc.encode(sheet)}
+  ];
+  const blob=new Blob([zipStore(files)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='phoenix_triplog_'+p.name.replace(/[^\w-]+/g,'_')+'_'+todayKey()+'.xlsx';
+  a.click();
+}
+
+function parseCSVLine(line){
+  const out=[];let cur='';let q=false;
+  for(let i=0;i<line.length;i++){const ch=line[i];
+    if(q){if(ch==='"'){if(line[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}
+    else{if(ch===','){out.push(cur);cur='';}else if(ch==='"'){q=true;}else cur+=ch;}}
+  out.push(cur);return out;
+}
+function importCSV(ev){
+  const p=curProj(); const file=ev.target.files[0]; if(!file) return;
+  const reader=new FileReader();
+  reader.onload=e=>{
+    const text=e.target.result.replace(/^﻿/,'');
+    const lines=text.split(/\r?\n/).filter(l=>l.trim());
+    if(lines.length<2){ alert('No rows found.'); return; }
+    const header=parseCSVLine(lines[0]).map(h=>h.trim().toLowerCase());
+    const iDate=header.findIndex(h=>h==='date');
+    const iStart=header.findIndex(h=>h==='enginesstart'||h==='enginesstarted');
+    const iEnd=header.findIndex(h=>h==='enginesend');
+    const iTrip=header.findIndex(h=>h==='trip');
+    const iPax=header.findIndex(h=>h==='pax');
+    const iTNote=header.findIndex(h=>h==='tripnote');
+    const iDNote=header.findIndex(h=>h==='daynote');
+    const iVessel=header.findIndex(h=>h==='vessel');
+    const iArr=header.findIndex(h=>h.startsWith('arr '));
+    const legStart=(iArr>=0?iArr:((iTrip>=0?iTrip:4)+1));
+    const byDate={};
+    lines.slice(1).forEach(l=>{
+      const c=parseCSVLine(l);
+      const date=(c[iDate>=0?iDate:1]||'').trim(); if(!date) return;
+      const start=(c[iStart>=0?iStart:2]||'').trim();
+      const end=(c[iEnd>=0?iEnd:3]||'').trim();
+      if(!byDate[date]) byDate[date]={start:start||null,end:end||null,vessel:(iVessel>=0?(c[iVessel]||'').trim():''),note:(iDNote>=0?(c[iDNote]||'').trim():''),trips:[]};
+      if(start&&!byDate[date].start) byDate[date].start=start;
+      if(end&&!byDate[date].end) byDate[date].end=end;
+      if(iDNote>=0 && (c[iDNote]||'').trim() && !byDate[date].note) byDate[date].note=(c[iDNote]||'').trim();
+      const trip=(c[iTrip>=0?iTrip:5]||'').trim(); if(!trip) return;
+      const legs=[];
+      for(let j=legStart;j<c.length;j+=2){ legs.push({arr:(c[j]||'').trim()||null,dep:(c[j+1]||'').trim()||null}); }
+      while(legs.length&&!legs[legs.length-1].arr&&!legs[legs.length-1].dep) legs.pop();
+      if(legs.length){
+        const pv=iPax>=0?parseInt(c[iPax],10):NaN;
+        byDate[date].trips.push({legs, pax:isNaN(pv)?null:pv, note:(iTNote>=0?(c[iTNote]||'').trim():'')});
+      }
+    });
+    let added=0;
+    Object.keys(byDate).forEach(date=>{
+      const b=byDate[date];
+      const key=JSON.stringify({date,trips:b.trips.map(t=>t.legs)});
+      if(p.sessions.some(s=>JSON.stringify({date:s.date,trips:s.trips.map(t=>t.legs)})===key)) return;
+      p.sessions.push({id:uid(),date,vessel:b.vessel||p.vessel,note:b.note||'',startEngines:b.start,endEngines:b.end,ended:true,trips:b.trips});
+      added++;
+    });
+    save(); render();
+    alert(added+' day(s) imported into "'+p.name+'". Duplicates were skipped.');
+    ev.target.value='';
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- real-time sync (Supabase) ---------- */
+const SUPA_URL='https://mpjtthkmsopdsoirfbjv.supabase.co';
+const SUPA_KEY='sb_publishable_HEq6G2TgAMlU3KFiOHcC9g_9tCoFWk5';
+const TEAM_ID='phoenix-marine';
+let supa=null, deviceId=null, dirty=false, pushTimer=null, applyingRemote=false;
+function syncSet(txt, cls){ const el=document.getElementById('syncStatus'); if(el){ el.textContent='● '+txt; el.className='sync '+cls; } }
+function getDeviceId(){ let d=localStorage.getItem('pmg_device'); if(!d){ d=uid()+uid(); localStorage.setItem('pmg_device',d); } return d; }
+function schedulePush(){
+  if(!supa || applyingRemote) return;
+  dirty=true; syncSet('Saving…','busy');
+  clearTimeout(pushTimer); pushTimer=setTimeout(pushNow, 700);
+}
+async function pushNow(){
+  if(!supa) return;
+  const payload={id:TEAM_ID, data:state, updated_at:new Date().toISOString(), updated_by:deviceId};
+  try{
+    const {error}=await supa.from('team_state').upsert(payload);
+    if(error) throw error;
+    dirty=false; syncSet('Synced','ok');
+  }catch(e){ syncSet('Offline','off'); clearTimeout(pushTimer); pushTimer=setTimeout(pushNow, 4000); }
+}
+function adoptRemote(data){
+  applyingRemote=true;
+  try{ state=data; ensureProject(); }catch(e){}
+  applyingRemote=false;
+  render();
+}
+async function startSync(){
+  if(typeof supabase==='undefined') { syncSet('Local','off'); return; }
+  try{
+    supa=supabase.createClient(SUPA_URL, SUPA_KEY);
+    deviceId=getDeviceId();
+    syncSet('Connecting…','busy');
+    const {data, error}=await supa.from('team_state').select('data').eq('id',TEAM_ID).maybeSingle();
+    if(error) throw error;
+    if(data && data.data && data.data.projects){ adoptRemote(data.data); syncSet('Synced','ok'); }
+    else { await pushNow(); }   // seed the shared record from this device
+    supa.channel('team_'+TEAM_ID)
+      .on('postgres_changes', {event:'*', schema:'public', table:'team_state', filter:'id=eq.'+TEAM_ID}, (payload)=>{
+        const row=payload.new; if(!row || !row.data || !row.data.projects) return;
+        if(row.updated_by===deviceId) return;   // ignore our own writes
+        if(dirty) return;                        // we have unsaved local edits; our push will win
+        adoptRemote(row.data); syncSet('Synced','ok');
+      })
+      .subscribe((st)=>{ if(st==='SUBSCRIBED') syncSet('Synced','ok'); else if(st==='CHANNEL_ERROR'||st==='TIMED_OUT') syncSet('Reconnecting…','busy'); });
+  }catch(e){ console.warn('sync', e); syncSet('Offline','off'); }
+}
+function initSync(){
+  if(!SUPA_URL || !SUPA_KEY){ syncSet('Local only','off'); return; }
+  const s=document.createElement('script');
+  s.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+  s.onload=()=>startSync();
+  s.onerror=()=>syncSet('Local (no net)','off');
+  document.head.appendChild(s);
+  window.addEventListener('online', ()=>{ if(dirty) pushNow(); });
+}
+
+initTheme();
+render();
+initSync();
+setInterval(renderFuel, 60000);  // refresh "time since refuel" + alert while the page stays open
+
+// PWA: register service worker when served over http(s) (enables install + offline)
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){
+  window.addEventListener('load', ()=>{ navigator.serviceWorker.register('sw.js').catch(()=>{}); });
+}
+</script>
+</body>
+</html>
